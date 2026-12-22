@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+# Only inspect what will actually be committed.
+git diff --cached --quiet -- pyproject.toml uv.lock && exit 0
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+audit() (
+    for file in "$@"; do
+        git show ":$file" > "$tmp/$file"
+    done
+    cd "$tmp"
+    # GitHub lists 2.20.0 as fixed, while OSV still flags it.
+    # https://github.com/advisories/GHSA-h7wm-ph43-c39p
+    if grep -Fq '"scrapy==2.20.0"' pyproject.toml; then
+        uv audit --locked --ignore PYSEC-2017-83
+    else
+        uv audit --locked
+    fi
+)
+
+audit pyproject.toml uv.lock
