@@ -7,3 +7,4 @@ venv/
 .env
 *.db
 *.lock
+!/uv.lock
